@@ -33,6 +33,7 @@ import { DaemonCatalog } from "./daemons/catalog.js";
 import { ActivityDashboard } from "./activity/index.js";
 import { HomeDashboard } from "./home/dashboard.js";
 import type { ProviderConnectionRegistration } from "./providers/registration.js";
+import type { SlackIntakeHealth } from "./triggers/slack/source/index.js";
 
 export interface ApplicationCompositionOptions {
   database: Database | null;
@@ -47,6 +48,9 @@ export interface ApplicationCompositionOptions {
   completionTokenSecret?: string;
   testTriggerRoutes?: boolean;
   daemonConnections?: DaemonConnections;
+  daemonConnectionForId?: DaemonDispatchLifecycleOptions["connectionForDaemon"];
+  /** The running Slack source's intake health; undefined when Slack is not running. */
+  slackIntakeHealth?: () => SlackIntakeHealth | undefined;
   close(): Promise<void>;
 }
 
@@ -151,6 +155,7 @@ async function createOwnedApplicationRuntime(
     activityDashboard: activityDashboardFor(options),
     ...entitlementSurfaces(options),
     testTriggerRoutes: options.testTriggerRoutes ?? false,
+    slackIntakeHealth: () => options.slackIntakeHealth?.(),
     auth: (request) => {
       if (options.database === null) {
         return Promise.resolve(Response.json({ error: "database_unavailable" }, { status: 503 }));
