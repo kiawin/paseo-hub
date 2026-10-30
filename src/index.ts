@@ -172,6 +172,7 @@ async function createProductionRuntime(): Promise<ApplicationRuntime> {
       publicBaseUrl: identity.appUrl,
       completionTokenSecret: identity.authSecret,
       enableTestWorkflowIntegration: config.enableTestWorkflowIntegration === true,
+      slackIntakeHealth: () => providerRuntime.slackDelivery()?.intake(),
       close: () => resources.close(),
     });
     await activateProviderApplicationsAtStartup({
