@@ -182,6 +182,7 @@ missing app component.
 | `CopyPageLink`                                                          | Copy the view's address, or say where to find it if blocked.                          |
 | `Disclosure`                                                            | Open and close a bordered section.                                                    |
 | `RowActions`                                                            | Put a record's actions behind one kebab.                                              |
+| `ActionMenu`                                                            | Offer one action with a choice of target, such as which app to connect.               |
 | `DetailSheet`                                                           | Open one record beside its list, stepping with `j` and `k`.                           |
 | `FilterBar`, `FilterSelect`, `FilterSearch`                             | Narrow a list from one row of filters above it.                                       |
 | `RelativeTime`                                                          | Show when. There is no absolute-date formatter in screens.                            |
