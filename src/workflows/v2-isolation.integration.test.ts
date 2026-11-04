@@ -1282,6 +1282,7 @@ states:
             watchedResolvers.get(agentId)?.();
             return () => {};
           },
+          lastAssistantMessage: async () => undefined,
         },
         getProviderSnapshot: async () => ({
           requestId: "req-1",
