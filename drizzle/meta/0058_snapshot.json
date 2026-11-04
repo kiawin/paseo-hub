@@ -1,6 +1,6 @@
 {
-  "id": "142ab350-ea11-4ab1-b196-d158284d71c1",
-  "prevId": "e6686a5f-c244-4e2d-a72b-ce1f6dd729da",
+  "id": "a74b0422-46e8-49f9-8ac2-c9ab008b43d3",
+  "prevId": "487402bd-546a-4b2e-ad3e-6a3507423d57",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1373,7 +1373,7 @@
           "name": "daemon_public_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "credential_verifier": {
           "name": "credential_verifier",
@@ -1826,7 +1826,7 @@
           "name": "execution_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "data": {
           "name": "data",
@@ -3542,6 +3542,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "workflow_ir": {
+          "name": "workflow_ir",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "content_hash": {
           "name": "content_hash",
           "type": "text",
@@ -3999,7 +4005,7 @@
       "checkConstraints": {
         "organization_triggers_format_check": {
           "name": "organization_triggers_format_check",
-          "value": "\"organization_triggers\".\"format\" in ('single_run', 'legacy_multistep')"
+          "value": "\"organization_triggers\".\"format\" in ('single_run', 'legacy_multistep', 'workflow_v2')"
         }
       },
       "isRLSEnabled": false
@@ -4192,6 +4198,12 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "workflow_ir": {
+          "name": "workflow_ir",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "validation_errors": {
           "name": "validation_errors",
@@ -5267,7 +5279,7 @@
         "provider": {
           "name": "provider",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "provider_application_id": {
@@ -5290,9 +5302,31 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "runtime_provider_activation_single_app_unique": {
+          "name": "runtime_provider_activation_single_app_unique",
+          "columns": [
+            {
+              "expression": "provider",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"runtime_provider_activation\".\"provider\" <> 'slack'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "runtime_provider_activation_provider_provider_application_id_pk": {
+          "name": "runtime_provider_activation_provider_provider_application_id_pk",
+          "columns": ["provider", "provider_application_id"]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
@@ -5314,7 +5348,13 @@
         "provider": {
           "name": "provider",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
+          "notNull": true
+        },
+        "application_id": {
+          "name": "application_id",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true
         },
         "configuration": {
@@ -5356,7 +5396,24 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "runtime_provider_configuration_single_app_unique": {
+          "name": "runtime_provider_configuration_single_app_unique",
+          "columns": [
+            {
+              "expression": "provider",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"runtime_provider_configuration\".\"provider\" <> 'slack'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "runtime_provider_configuration_updated_by_user_id_user_id_fk": {
           "name": "runtime_provider_configuration_updated_by_user_id_user_id_fk",
@@ -5368,7 +5425,12 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "runtime_provider_configuration_provider_application_id_pk": {
+          "name": "runtime_provider_configuration_provider_application_id_pk",
+          "columns": ["provider", "application_id"]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
@@ -5607,6 +5669,27 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "slack_connections_application_team_unique": {
+          "name": "slack_connections_application_team_unique",
+          "columns": [
+            {
+              "expression": "provider_application_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "team_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -5630,13 +5713,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "slack_connections_team_id_unique": {
-          "name": "slack_connections_team_id_unique",
-          "nullsNotDistinct": false,
-          "columns": ["team_id"]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -5681,6 +5758,39 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "workflow_version": {
+          "name": "workflow_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "subject_key": {
+          "name": "subject_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "current_state": {
+          "name": "current_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "loop_counts": {
+          "name": "loop_counts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "state_data": {
+          "name": "state_data",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         },
         "conversation": {
           "name": "conversation",
@@ -5773,6 +5883,25 @@
         },
         "terminal_notification_lease_expires_at": {
           "name": "terminal_notification_lease_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "terminal_notification_attempts": {
+          "name": "terminal_notification_attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "terminal_notification_next_attempt_at": {
+          "name": "terminal_notification_next_attempt_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "terminal_notification_abandoned_at": {
+          "name": "terminal_notification_abandoned_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -5947,6 +6076,34 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "trigger_runs_project_trigger_subject_idx": {
+          "name": "trigger_runs_project_trigger_subject_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "configured_trigger_name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "subject_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"trigger_runs\".\"subject_key\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -5993,7 +6150,7 @@
       "checkConstraints": {
         "trigger_runs_status_check": {
           "name": "trigger_runs_status_check",
-          "value": "\"trigger_runs\".\"status\" in ('running', 'succeeded', 'failed', 'timed_out', 'rejected')"
+          "value": "\"trigger_runs\".\"status\" in ('queued', 'running', 'waiting', 'paused', 'succeeded', 'failed', 'timed_out', 'cancelled', 'rejected')"
         },
         "trigger_runs_outcome_check": {
           "name": "trigger_runs_outcome_check",
@@ -6271,6 +6428,252 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.workflow_gates": {
+      "name": "workflow_gates",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "trigger_run_id": {
+          "name": "trigger_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workflow_id": {
+          "name": "workflow_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step_id": {
+          "name": "step_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step_attempt_id": {
+          "name": "step_attempt_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recommended": {
+          "name": "recommended",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "choices": {
+          "name": "choices",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "opened_at": {
+          "name": "opened_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_choice": {
+          "name": "resolved_choice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_note": {
+          "name": "resolved_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_actor": {
+          "name": "resolved_actor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_at": {
+          "name": "resolved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "workflow_gates_attempt_unique": {
+          "name": "workflow_gates_attempt_unique",
+          "columns": [
+            {
+              "expression": "step_attempt_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workflow_gates_open_idx": {
+          "name": "workflow_gates_open_idx",
+          "columns": [
+            {
+              "expression": "workflow_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "opened_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workflow_gates\".\"status\" = 'open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workflow_gates_run_idx": {
+          "name": "workflow_gates_run_idx",
+          "columns": [
+            {
+              "expression": "trigger_run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "workflow_gates_trigger_run_fk": {
+          "name": "workflow_gates_trigger_run_fk",
+          "tableFrom": "workflow_gates",
+          "tableTo": "trigger_runs",
+          "columnsFrom": ["trigger_run_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workflow_gates_step_attempt_fk": {
+          "name": "workflow_gates_step_attempt_fk",
+          "tableFrom": "workflow_gates",
+          "tableTo": "workflow_step_runs",
+          "columnsFrom": ["step_attempt_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "workflow_gates_status_check": {
+          "name": "workflow_gates_status_check",
+          "value": "\"workflow_gates\".\"status\" in ('open', 'resolved', 'expired', 'cancelled')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.workflow_outputs": {
+      "name": "workflow_outputs",
+      "schema": "",
+      "columns": {
+        "scope_id": {
+          "name": "scope_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workflow_id": {
+          "name": "workflow_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "output_key": {
+          "name": "output_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "workflow_outputs_scope_id_organization_id_fk": {
+          "name": "workflow_outputs_scope_id_organization_id_fk",
+          "tableFrom": "workflow_outputs",
+          "tableTo": "organization",
+          "columnsFrom": ["scope_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "workflow_outputs_scope_id_workflow_id_output_key_pk": {
+          "name": "workflow_outputs_scope_id_workflow_id_output_key_pk",
+          "columns": ["scope_id", "workflow_id", "output_key"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.workflow_step_runs": {
       "name": "workflow_step_runs",
       "schema": "",
@@ -6294,11 +6697,37 @@
           "primaryKey": false,
           "notNull": true
         },
+        "attempt": {
+          "name": "attempt",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
         "ordinal": {
           "name": "ordinal",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "execution_id": {
+          "name": "execution_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "active_leases": {
+          "name": "active_leases",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "status": {
           "name": "status",
@@ -6383,8 +6812,8 @@
           "method": "btree",
           "with": {}
         },
-        "workflow_step_runs_trigger_step_unique": {
-          "name": "workflow_step_runs_trigger_step_unique",
+        "workflow_step_runs_trigger_step_attempt_unique": {
+          "name": "workflow_step_runs_trigger_step_attempt_unique",
           "columns": [
             {
               "expression": "trigger_run_id",
@@ -6394,6 +6823,12 @@
             },
             {
               "expression": "step_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "attempt",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -6459,11 +6894,221 @@
       "checkConstraints": {
         "workflow_step_runs_status_check": {
           "name": "workflow_step_runs_status_check",
-          "value": "\"workflow_step_runs\".\"status\" in ('pending', 'running', 'succeeded', 'skipped', 'failed', 'timed_out')"
+          "value": "\"workflow_step_runs\".\"status\" in ('pending', 'running', 'waiting', 'succeeded', 'skipped', 'failed', 'timed_out', 'cancelled')"
         },
         "workflow_step_runs_deadline_kind_check": {
           "name": "workflow_step_runs_deadline_kind_check",
           "value": "\"workflow_step_runs\".\"deadline_kind\" is null or \"workflow_step_runs\".\"deadline_kind\" in ('step_hard', 'step_idle', 'whole_run')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.workflow_waits": {
+      "name": "workflow_waits",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "trigger_run_id": {
+          "name": "trigger_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step_attempt_id": {
+          "name": "step_attempt_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step_id": {
+          "name": "step_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "integration_id": {
+          "name": "integration_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "step_name": {
+          "name": "step_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wait_key": {
+          "name": "wait_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_workflow_id": {
+          "name": "target_workflow_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gate_id": {
+          "name": "gate_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wait_input": {
+          "name": "wait_input",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wake_at": {
+          "name": "wake_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "workflow_waits_attempt_unique": {
+          "name": "workflow_waits_attempt_unique",
+          "columns": [
+            {
+              "expression": "step_attempt_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workflow_waits_run_idx": {
+          "name": "workflow_waits_run_idx",
+          "columns": [
+            {
+              "expression": "trigger_run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workflow_waits_kind_idx": {
+          "name": "workflow_waits_kind_idx",
+          "columns": [
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workflow_waits_wake_idx": {
+          "name": "workflow_waits_wake_idx",
+          "columns": [
+            {
+              "expression": "wake_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workflow_waits\".\"wake_at\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workflow_waits_workflow_output_idx": {
+          "name": "workflow_waits_workflow_output_idx",
+          "columns": [
+            {
+              "expression": "target_workflow_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "wait_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workflow_waits\".\"kind\" = 'wait_workflow'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "workflow_waits_trigger_run_fk": {
+          "name": "workflow_waits_trigger_run_fk",
+          "tableFrom": "workflow_waits",
+          "tableTo": "trigger_runs",
+          "columnsFrom": ["trigger_run_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workflow_waits_step_attempt_fk": {
+          "name": "workflow_waits_step_attempt_fk",
+          "tableFrom": "workflow_waits",
+          "tableTo": "workflow_step_runs",
+          "columnsFrom": ["step_attempt_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workflow_waits_gate_fk": {
+          "name": "workflow_waits_gate_fk",
+          "tableFrom": "workflow_waits",
+          "tableTo": "workflow_gates",
+          "columnsFrom": ["gate_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "workflow_waits_kind_check": {
+          "name": "workflow_waits_kind_check",
+          "value": "\"workflow_waits\".\"kind\" in ('integration', 'wait_workflow', 'gate', 'sleep', 'pending')"
         }
       },
       "isRLSEnabled": false

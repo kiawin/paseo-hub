@@ -49,9 +49,8 @@ export interface ApplicationCompositionOptions {
   testTriggerRoutes?: boolean;
   enableTestWorkflowIntegration?: boolean;
   daemonConnections?: DaemonConnections;
-  daemonConnectionForId?: DaemonDispatchLifecycleOptions["connectionForDaemon"];
-  /** The running Slack source's intake health; undefined when Slack is not running. */
-  slackIntakeHealth?: () => SlackIntakeHealth | undefined;
+  /** Each running Slack app's intake health, in app order; empty when no Slack app runs. */
+  slackIntakeHealth?: () => readonly SlackIntakeHealth[];
   close(): Promise<void>;
 }
 
@@ -157,7 +156,7 @@ async function createOwnedApplicationRuntime(
     activityDashboard: activityDashboardFor(options),
     ...entitlementSurfaces(options),
     testTriggerRoutes: options.testTriggerRoutes ?? false,
-    slackIntakeHealth: () => options.slackIntakeHealth?.(),
+    slackIntakeHealth: () => options.slackIntakeHealth?.() ?? [],
     auth: (request) => {
       if (options.database === null) {
         return Promise.resolve(Response.json({ error: "database_unavailable" }, { status: 503 }));

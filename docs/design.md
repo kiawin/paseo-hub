@@ -24,6 +24,7 @@ Sentence case. Subtitles, descriptions, helper text, alerts, and empty states ha
 
 ## Components
 
+- `ActionMenu` offers one action with a choice of target, such as which app to connect.
 - **Shared first.** Screens compose `src/components/app`. If a shape is missing, add it there, then use it. Never hand-roll a card, field, table, empty state, pill, header, or key/value row in a screen.
 - **One implementation of anything.** Fix the component, not the leaf.
 - **One visual result.** A component owns its spacing to its neighbors, so callers never add margins. `className` is for grid placement only. If a caller needs more, the component is missing a prop or the caller is wrong.

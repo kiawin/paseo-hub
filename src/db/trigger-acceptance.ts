@@ -64,7 +64,12 @@ export class ProviderEventAcceptanceRepository {
   ): Promise<ProviderEventAcceptance> {
     return this.runtime.transaction(async (runtimeTransaction) => {
       const transaction = runtimeTransaction.drizzle();
-      const connection = await findConnection(transaction, provider, externalId);
+      const connection = await findConnection(
+        transaction,
+        provider,
+        externalId,
+        input.providerApplicationId ?? null,
+      );
       if (connection === undefined) {
         return { status: "dropped", receiptId: input.deliveryId, reason: `${provider}_unbound` };
       }
@@ -141,8 +146,7 @@ export class ProviderEventAcceptanceRepository {
 
       // Emit at most one wait-signal-only route per receipt alongside active routes so
       // v1/v2 trigger paths stay completely decoupled from suspended wait wakeups.
-      const selectedRoutes: AcceptedRouteCandidate[] =
-        waitRoutes.length > 0 ? [...activeRoutes, waitRoutes[0]!] : activeRoutes;
+      const selectedRoutes = withWaitSignalRoute(activeRoutes, waitRoutes);
       if (selectedRoutes.length === 0) {
         const reason = "no_project_route";
         await transaction
@@ -591,6 +595,7 @@ async function findConnection(
   transaction: HubTransaction,
   provider: "github" | "slack" | "discord" | "linear",
   externalId: number | string,
+  applicationId: string | null,
 ) {
   if (provider === "github") {
     const [row] = await transaction
@@ -605,13 +610,21 @@ async function findConnection(
     return row;
   }
   if (provider === "slack") {
+    // An event belongs to the connection of the app that received it; another app may share the
+    // workspace.
+    if (applicationId === null) return undefined;
     const [row] = await transaction
       .select({
         id: schema.slackConnections.id,
         organizationId: schema.slackConnections.organizationId,
       })
       .from(schema.slackConnections)
-      .where(eq(schema.slackConnections.teamId, String(externalId)))
+      .where(
+        and(
+          eq(schema.slackConnections.providerApplicationId, applicationId),
+          eq(schema.slackConnections.teamId, String(externalId)),
+        ),
+      )
       .limit(1);
     return row;
   }
@@ -807,4 +820,8 @@ async function githubSyncOwnerActive(
       ),
     );
   return activation !== undefined;
+}
+
+function withWaitSignalRoute<Route>(activeRoutes: Route[], waitRoutes: Route[]): Route[] {
+  return waitRoutes.length > 0 ? [...activeRoutes, waitRoutes[0]!] : activeRoutes;
 }

@@ -113,6 +113,7 @@ function createWorld() {
       restore: async () => true,
       control: async () => {},
       watch: async () => () => {},
+      lastAssistantMessage: async () => undefined,
     },
     getProviderSnapshot: async () => ({
       requestId: "req-1",
