@@ -28,6 +28,7 @@ export function fakeDaemonConnection(observer: FakeDaemonObserver = {}): DaemonC
         observer.watched?.(agentId);
         return () => {};
       },
+      lastAssistantMessage: async () => undefined,
     },
     getProviderSnapshot: async () => ({
       requestId: "req-1",
