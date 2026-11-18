@@ -1356,6 +1356,7 @@ states:
           get: async (agentId) => ({ id: agentId, workspaceId: "ws-1", status: "running" }),
           send: async () => {},
           restore: async () => true,
+          lastAssistantMessage: async () => undefined,
           control: async (agentId, workspaceId, action) => {
             interruptedCalls.push({ agentId, workspaceId, action });
           },
