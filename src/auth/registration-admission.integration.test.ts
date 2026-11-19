@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, it } from "vitest";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { startPostgresContainer } from "../db/test-utils/postgres-container.js";
 import { createPostgresQueryRuntime } from "../db/test-utils/runtime.js";
 import { DisposableEmailError } from "./disposable-email-error.js";
 import type { AuthServer } from "./server.js";
@@ -14,7 +15,7 @@ describe("registration policy boundary", () => {
   const fixture = authServerFixture(() => postgres);
 
   beforeAll(async () => {
-    postgres = await new PostgreSqlContainer("postgres:17-alpine").start();
+    postgres = await startPostgresContainer();
   }, 120_000);
 
   afterEach(() => fixture.closeAll());
